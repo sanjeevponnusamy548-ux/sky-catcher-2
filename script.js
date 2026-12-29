@@ -180,6 +180,9 @@
     basketBounce = 1;
     addFloatingText(`+${item.points}`, item.x, player.y - 10, "#fff3b0");
     updateHUD();
+    scoreEl.classList.remove("score-pop");
+    void scoreEl.offsetWidth; // Restart animation on rapid catches
+    scoreEl.classList.add("score-pop");
     return false;
   }
 

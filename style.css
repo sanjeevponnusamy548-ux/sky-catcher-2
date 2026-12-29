@@ -69,6 +69,17 @@ body {
   letter-spacing: 2px;
 }
 
+.hud-value.score-pop {
+  animation: scorePop 0.25s ease;
+  color: #fff3b0;
+}
+
+@keyframes scorePop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.32); }
+  100% { transform: scale(1); }
+}
+
 /* Canvas */
 #gameCanvas {
   display: block;
