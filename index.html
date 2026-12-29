@@ -71,6 +71,26 @@
       </div>
     </div>
 
+    <!-- Winning Overlay -->
+    <div class="overlay hidden" id="winOverlay">
+      <div class="card">
+        <span class="title-badge">🏆 Victory! 🏆</span>
+        <h2 class="title">Congratulations!</h2>
+        <p class="subtitle">You survived the sky shower and caught the falling treasures!</p>
+        <div class="stats">
+          <div class="stat">
+            <span class="hud-label">Final Score</span>
+            <span class="hud-value" id="winFinalScore">0</span>
+          </div>
+          <div class="stat">
+            <span class="hud-label">Best Score</span>
+            <span class="hud-value" id="winHighScore">0</span>
+          </div>
+        </div>
+        <button class="btn" id="winRestartBtn">Play Again</button>
+      </div>
+    </div>
+
     <!-- Game Over Overlay -->
     <div class="overlay hidden" id="gameOverOverlay">
       <div class="card">

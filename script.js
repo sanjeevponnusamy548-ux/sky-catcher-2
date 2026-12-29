@@ -10,6 +10,10 @@
   const livesEl = document.getElementById("lives");
   const startOverlay = document.getElementById("startOverlay");
   const pauseOverlay = document.getElementById("pauseOverlay");
+  const winOverlay = document.getElementById("winOverlay");
+  const winFinalScoreEl = document.getElementById("winFinalScore");
+  const winHighScoreEl = document.getElementById("winHighScore");
+  const winRestartBtn = document.getElementById("winRestartBtn");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const gameOverTitleEl = document.getElementById("gameOverTitle");
   const finalScoreEl = document.getElementById("finalScore");
@@ -133,6 +137,14 @@
     playTone(261.63, 0.42, "triangle", 0.14, 0.36);
   }
 
+  function playWinSound() {
+    ensureAudio();
+    playTone(523.25, 0.14, "triangle", 0.12, 0);
+    playTone(659.25, 0.14, "triangle", 0.12, 0.12);
+    playTone(783.99, 0.16, "triangle", 0.12, 0.24);
+    playTone(1046.5, 0.4, "triangle", 0.15, 0.38);
+  }
+
   function startBgMusic() {
     ensureAudio();
     stopBgMusic();
@@ -246,6 +258,7 @@
 
     startOverlay.classList.add("hidden");
     pauseOverlay.classList.add("hidden");
+    winOverlay.classList.add("hidden");
     gameOverOverlay.classList.add("hidden");
     updateHUD();
     startBgMusic();
@@ -269,6 +282,23 @@
       startBgMusic();
       animationId = requestAnimationFrame(gameLoop);
     }
+  }
+
+  function winGame() {
+    isRunning = false;
+    isPaused = false;
+    pauseOverlay.classList.add("hidden");
+    pauseBtn.textContent = "⏸";
+    stopBgMusic();
+    playWinSound();
+    if (score > highScore) {
+      highScore = score;
+      localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
+    }
+    updateHUD();
+    winFinalScoreEl.textContent = score;
+    winHighScoreEl.textContent = highScore;
+    winOverlay.classList.remove("hidden");
   }
 
   function endGame(reason = "Game Over") {
@@ -350,7 +380,7 @@
     timeLeft -= dt / 1000;
     if (timeLeft <= 0) {
       timeLeft = 0;
-      endGame("Time's Up!");
+      winGame();
       return;
     }
     updateHUD();
@@ -771,6 +801,7 @@
   pauseBtn.addEventListener("click", togglePause);
   hudRestartBtn.addEventListener("click", startGame);
   resumeBtn.addEventListener("click", togglePause);
+  winRestartBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
 
   // Initial background frame
