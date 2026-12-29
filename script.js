@@ -51,6 +51,7 @@
   let spawnTimer = 0;
   let items = [];
   let floatingTexts = [];
+  let basketBounce = 0;
   let lastTime = 0;
 
   // Player basket character
@@ -120,6 +121,7 @@
     lives = MAX_LIVES;
     items = [];
     floatingTexts = [];
+    basketBounce = 0;
     spawnTimer = 0;
     player.x = W / 2 - player.width / 2;
     isRunning = true;
@@ -194,7 +196,12 @@
           }
         } else {
           score += item.points;
+          if (score > highScore) {
+            highScore = score;
+            localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
+          }
           level = 1 + Math.floor(score / 150);
+          basketBounce = 1;
           addFloatingText(`+${item.points}`, item.x, player.y - 10, "#fff3b0");
           updateHUD();
         }
@@ -206,6 +213,11 @@
       if (item.y - item.radius > H) {
         items.splice(i, 1);
       }
+    }
+
+    // Decay basket catch bounce
+    if (basketBounce > 0) {
+      basketBounce = Math.max(0, basketBounce - 0.12 * scale);
     }
 
     // Update floating score texts
@@ -292,7 +304,11 @@
   }
 
   function drawPlayer() {
-    const { x, y, width: w, height: h } = player;
+    const bounceOffset = Math.sin(basketBounce * Math.PI) * 6;
+    const x = player.x;
+    const y = player.y + bounceOffset;
+    const w = player.width;
+    const h = player.height;
     const cx = x + w / 2;
 
     ctx.save();
