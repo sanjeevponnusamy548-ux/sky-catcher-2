@@ -27,12 +27,13 @@
     { type: "bomb", emoji: "💣", points: 0, radius: 18, speed: 3.3, weight: 15 },
   ];
 
-  // Decorative background clouds
+  // Decorative background clouds (layered for depth)
   const clouds = [
-    { x: 60, y: 120, scale: 1.0, speed: 0.2 },
-    { x: 320, y: 200, scale: 0.85, speed: 0.15 },
-    { x: 180, y: 340, scale: 1.2, speed: 0.1 },
-    { x: 410, y: 460, scale: 0.75, speed: 0.18 },
+    { x: 50, y: 115, scale: 1.05, speed: 0.22, opacity: 0.85 },
+    { x: 310, y: 175, scale: 0.9, speed: 0.16, opacity: 0.78 },
+    { x: 165, y: 270, scale: 1.25, speed: 0.12, opacity: 0.65 },
+    { x: 390, y: 365, scale: 0.78, speed: 0.2, opacity: 0.72 },
+    { x: 90, y: 445, scale: 0.95, speed: 0.14, opacity: 0.55 },
   ];
 
   // Game state
@@ -201,17 +202,78 @@
     }
   }
 
-  function drawCloud(x, y, scale) {
+  function drawCloud(x, y, scale, opacity = 0.75) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+
+    // Soft shadow underside
+    ctx.fillStyle = `rgba(173, 216, 240, ${opacity * 0.55})`;
     ctx.beginPath();
-    ctx.arc(0, 0, 22, 0, Math.PI * 2);
-    ctx.arc(22, -8, 26, 0, Math.PI * 2);
-    ctx.arc(48, 0, 20, 0, Math.PI * 2);
+    ctx.arc(0, 6, 22, 0, Math.PI * 2);
+    ctx.arc(24, 2, 26, 0, Math.PI * 2);
+    ctx.arc(50, 6, 21, 0, Math.PI * 2);
+    ctx.arc(24, 10, 22, 0, Math.PI * 2);
     ctx.fill();
+
+    // Bright fluffy top
+    ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+    ctx.beginPath();
+    ctx.arc(0, 0, 21, 0, Math.PI * 2);
+    ctx.arc(22, -10, 26, 0, Math.PI * 2);
+    ctx.arc(48, -1, 20, 0, Math.PI * 2);
+    ctx.arc(22, 4, 20, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.restore();
+  }
+
+  function drawSun() {
+    const sunX = W - 82;
+    const sunY = 108;
+
+    // Outer glow
+    const glow = ctx.createRadialGradient(sunX, sunY, 18, sunX, sunY, 115);
+    glow.addColorStop(0, "rgba(255, 248, 196, 0.95)");
+    glow.addColorStop(0.35, "rgba(255, 224, 102, 0.42)");
+    glow.addColorStop(1, "rgba(255, 224, 102, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 115, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sun core
+    const core = ctx.createRadialGradient(sunX - 6, sunY - 6, 6, sunX, sunY, 34);
+    core.addColorStop(0, "#fffdf0");
+    core.addColorStop(1, "#ffd166");
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawHills() {
+    // Far soft hill
+    ctx.fillStyle = "rgba(116, 198, 157, 0.45)";
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, H - 72);
+    ctx.quadraticCurveTo(W * 0.25, H - 120, W * 0.55, H - 75);
+    ctx.quadraticCurveTo(W * 0.82, H - 35, W, H - 82);
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Near lush hill
+    ctx.fillStyle = "rgba(64, 145, 108, 0.55)";
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, H - 42);
+    ctx.quadraticCurveTo(W * 0.3, H - 82, W * 0.62, H - 44);
+    ctx.quadraticCurveTo(W * 0.85, H - 16, W, H - 48);
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
   }
 
   function drawPlayer() {
@@ -234,18 +296,21 @@
   }
 
   function draw() {
-    // Sky background
+    // Bright sky background gradient
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#1d4e89");
-    sky.addColorStop(0.55, "#3a86ff");
-    sky.addColorStop(1, "#90e0ef");
+    sky.addColorStop(0, "#0077b6");
+    sky.addColorStop(0.35, "#00b4d8");
+    sky.addColorStop(0.72, "#90e0ef");
+    sky.addColorStop(1, "#e0fbfc");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
-    // Clouds
+    // Sun & layered clouds
+    drawSun();
     for (const c of clouds) {
-      drawCloud(c.x, c.y, c.scale);
+      drawCloud(c.x, c.y, c.scale, c.opacity);
     }
+    drawHills();
 
     // Items
     ctx.textAlign = "center";
