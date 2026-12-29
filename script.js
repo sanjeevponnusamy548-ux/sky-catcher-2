@@ -52,6 +52,7 @@
   let items = [];
   let floatingTexts = [];
   let basketBounce = 0;
+  let dangerFlash = 0;
   let lastTime = 0;
 
   // Player basket character
@@ -122,6 +123,7 @@
     items = [];
     floatingTexts = [];
     basketBounce = 0;
+    dangerFlash = 0;
     spawnTimer = 0;
     player.x = W / 2 - player.width / 2;
     isRunning = true;
@@ -157,11 +159,19 @@
     return hitX && hitY;
   }
 
+  const DANGER_MESSAGES = {
+    bomb: "⚠️ Bomb! -1 Life",
+    lightning: "⚠️ Lightning! -1 Life",
+    fire: "⚠️ Fire! -1 Life",
+  };
+
   function handleCollision(item) {
     if (item.danger) {
-      // Dangerous object: lose a life and check for game over
+      // Dangerous object: lose a life, flash warning, and check for game over
       lives -= 1;
-      addFloatingText("-1 ❤️", item.x, player.y - 10, "#ff6b6b");
+      dangerFlash = 1;
+      const msg = DANGER_MESSAGES[item.type] || "⚠️ Danger! -1 Life";
+      addFloatingText(msg, Math.max(85, Math.min(W - 85, item.x)), player.y - 16, "#ff4d4d");
       updateHUD();
       if (lives <= 0) {
         endGame();
@@ -233,9 +243,12 @@
       }
     }
 
-    // Decay basket catch bounce
+    // Decay basket catch bounce & danger flash
     if (basketBounce > 0) {
       basketBounce = Math.max(0, basketBounce - 0.12 * scale);
+    }
+    if (dangerFlash > 0) {
+      dangerFlash = Math.max(0, dangerFlash - 0.06 * scale);
     }
 
     // Update floating score texts
@@ -467,6 +480,14 @@
 
     // Player basket
     drawPlayer();
+
+    // Red warning flash on dangerous hit
+    if (dangerFlash > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(220, 38, 38, ${dangerFlash * 0.28})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
 
     // Floating score popups
     ctx.font = "700 20px 'Segoe UI', system-ui, sans-serif";
