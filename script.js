@@ -83,13 +83,18 @@
   function spawnItem() {
     const base = pickItemType();
     const speedBoost = (level - 1) * 0.45;
+    const baseX = base.radius + Math.random() * (W - base.radius * 2);
     items.push({
       ...base,
-      x: base.radius + Math.random() * (W - base.radius * 2),
+      x: baseX,
+      baseX,
       y: -base.radius * 2,
       vy: base.speed + speedBoost + Math.random() * 0.8,
       rotation: 0,
       vr: (Math.random() - 0.5) * 0.05,
+      swayAmp: base.type === "bomb" ? 0 : 6 + Math.random() * 8,
+      swaySpeed: 0.02 + Math.random() * 0.02,
+      swayPhase: Math.random() * Math.PI * 2,
     });
   }
 
@@ -163,6 +168,10 @@
       const item = items[i];
       item.y += item.vy * scale;
       item.rotation += item.vr * scale;
+      if (item.swayAmp > 0) {
+        item.swayPhase += item.swaySpeed * scale;
+        item.x = item.baseX + Math.sin(item.swayPhase) * item.swayAmp;
+      }
 
       // Check collision with basket
       const hitY = item.y + item.radius >= player.y && item.y - item.radius <= player.y + player.height;
@@ -389,12 +398,19 @@
     }
     drawHills();
 
-    // Items
+    // Items with soft glow
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (const item of items) {
       ctx.save();
       ctx.translate(item.x, item.y);
+      ctx.beginPath();
+      ctx.arc(0, 0, item.radius * 1.15, 0, Math.PI * 2);
+      ctx.fillStyle =
+        item.type === "bomb"
+          ? "rgba(255, 77, 77, 0.22)"
+          : "rgba(255, 255, 255, 0.28)";
+      ctx.fill();
       ctx.rotate(item.rotation);
       ctx.font = `${item.radius * 1.9}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
       ctx.fillText(item.emoji, 0, 0);
