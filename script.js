@@ -98,8 +98,9 @@
   }
 
   function clampPlayer() {
-    if (player.x < 0) player.x = 0;
-    if (player.x + player.width > W) player.x = W - player.width;
+    const margin = 6; // Keep the outer basket rim inside the canvas
+    if (player.x < margin) player.x = margin;
+    if (player.x + player.width > W - margin) player.x = W - margin - player.width;
   }
 
   // --- Game lifecycle ---
@@ -431,6 +432,9 @@
 
   // --- Controls ---
   window.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+    }
     if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
   });
