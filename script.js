@@ -213,7 +213,7 @@
       addFloatingText(msg, Math.max(85, Math.min(W - 85, item.x)), player.y - 16, "#ff4d4d");
       updateHUD();
       if (lives <= 0) {
-        endGame();
+        endGame("Out of Lives!");
         return true;
       }
       return false;
