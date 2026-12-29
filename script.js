@@ -21,13 +21,15 @@
   const HIGH_SCORE_KEY = "sky_catcher_high_score";
 
   const ITEM_TYPES = [
-    { type: "star", emoji: "⭐", points: 10, radius: 18, speed: 2.6, weight: 32 },
-    { type: "coin", emoji: "🪙", points: 25, radius: 18, speed: 3.1, weight: 20 },
-    { type: "apple", emoji: "🍎", points: 15, radius: 18, speed: 2.8, weight: 15 },
-    { type: "strawberry", emoji: "🍓", points: 20, radius: 17, speed: 3.0, weight: 12 },
-    { type: "orange", emoji: "🍊", points: 15, radius: 18, speed: 2.9, weight: 10 },
-    { type: "gem", emoji: "💎", points: 50, radius: 19, speed: 3.8, weight: 6 },
-    { type: "bomb", emoji: "💣", points: 0, radius: 18, speed: 3.3, weight: 15 },
+    { type: "star", emoji: "⭐", points: 10, radius: 18, speed: 2.6, weight: 30, danger: false },
+    { type: "coin", emoji: "🪙", points: 25, radius: 18, speed: 3.1, weight: 18, danger: false },
+    { type: "apple", emoji: "🍎", points: 15, radius: 18, speed: 2.8, weight: 14, danger: false },
+    { type: "strawberry", emoji: "🍓", points: 20, radius: 17, speed: 3.0, weight: 11, danger: false },
+    { type: "orange", emoji: "🍊", points: 15, radius: 18, speed: 2.9, weight: 9, danger: false },
+    { type: "gem", emoji: "💎", points: 50, radius: 19, speed: 3.8, weight: 6, danger: false },
+    { type: "bomb", emoji: "💣", points: 0, radius: 18, speed: 3.3, weight: 10, danger: true },
+    { type: "lightning", emoji: "⚡", points: 0, radius: 18, speed: 3.9, weight: 5, danger: true },
+    { type: "fire", emoji: "🔥", points: 0, radius: 18, speed: 3.6, weight: 5, danger: true },
   ];
 
   // Decorative background clouds (layered for depth)
@@ -95,7 +97,7 @@
       vy: base.speed + speedBoost + Math.random() * 0.8,
       rotation: 0,
       vr: (Math.random() - 0.5) * 0.05,
-      swayAmp: base.type === "bomb" ? 0 : 6 + Math.random() * 8,
+      swayAmp: base.danger ? 0 : 6 + Math.random() * 8,
       swaySpeed: 0.02 + Math.random() * 0.02,
       swayPhase: Math.random() * Math.PI * 2,
     });
@@ -181,7 +183,7 @@
       const hitX = item.x + item.radius * 0.7 >= player.x && item.x - item.radius * 0.7 <= player.x + player.width;
 
       if (hitX && hitY) {
-        if (item.type === "bomb") {
+        if (item.danger) {
           lives -= 1;
           addFloatingText("-1 ❤️", item.x, player.y - 10, "#ff6b6b");
           updateHUD();
@@ -401,19 +403,28 @@
     }
     drawHills();
 
-    // Items with soft glow
+    // Items with distinct appearance for good vs. dangerous objects
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.012);
     for (const item of items) {
       ctx.save();
       ctx.translate(item.x, item.y);
-      ctx.beginPath();
-      ctx.arc(0, 0, item.radius * 1.15, 0, Math.PI * 2);
-      ctx.fillStyle =
-        item.type === "bomb"
-          ? "rgba(255, 77, 77, 0.22)"
-          : "rgba(255, 255, 255, 0.28)";
-      ctx.fill();
+      if (item.danger) {
+        // Distinct red warning aura + ring
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius * (1.2 + pulse * 0.16), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(220, 38, 38, ${0.28 + pulse * 0.18})`;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "rgba(255, 77, 77, 0.9)";
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, item.radius * 1.15, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+        ctx.fill();
+      }
       ctx.rotate(item.rotation);
       ctx.font = `${item.radius * 1.9}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
       ctx.fillText(item.emoji, 0, 0);
