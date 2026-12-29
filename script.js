@@ -23,6 +23,8 @@
   const hudRestartBtn = document.getElementById("hudRestartBtn");
   const resumeBtn = document.getElementById("resumeBtn");
   const restartBtn = document.getElementById("restartBtn");
+  const touchLeftBtn = document.getElementById("touchLeftBtn");
+  const touchRightBtn = document.getElementById("touchRightBtn");
 
   // Game constants
   const W = canvas.width;
@@ -803,6 +805,26 @@
   resumeBtn.addEventListener("click", togglePause);
   winRestartBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
+
+  function bindTouchButton(btn, keyName) {
+    if (!btn) return;
+    const press = (e) => {
+      e.preventDefault();
+      keys[keyName] = true;
+    };
+    const release = () => {
+      keys[keyName] = false;
+    };
+    btn.addEventListener("touchstart", press, { passive: false });
+    btn.addEventListener("touchend", release);
+    btn.addEventListener("touchcancel", release);
+    btn.addEventListener("mousedown", press);
+    btn.addEventListener("mouseup", release);
+    btn.addEventListener("mouseleave", release);
+  }
+
+  bindTouchButton(touchLeftBtn, "left");
+  bindTouchButton(touchRightBtn, "right");
 
   // Initial background frame
   draw();

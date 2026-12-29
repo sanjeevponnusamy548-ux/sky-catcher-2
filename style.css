@@ -273,3 +273,91 @@ h2.title {
   font-size: 0.8rem;
   color: rgba(255, 255, 255, 0.78);
 }
+
+/* Mobile Touch Controls */
+.touch-controls {
+  display: none;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 12px;
+  background: rgba(11, 19, 43, 0.55);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.touch-btn {
+  flex: 1;
+  padding: 14px 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 1.35rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.1s ease, transform 0.1s ease;
+}
+
+.touch-btn:active {
+  background: rgba(255, 209, 102, 0.45);
+  transform: scale(0.97);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
+  body {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .game-wrapper {
+    max-width: 100%;
+    border-radius: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .touch-controls {
+    display: flex;
+  }
+}
+
+@media (max-width: 420px) {
+  .hud {
+    padding: 8px 10px;
+    gap: 4px;
+  }
+
+  .hud-item {
+    min-width: 44px;
+  }
+
+  .hud-label {
+    font-size: 0.62rem;
+  }
+
+  .hud-value {
+    font-size: 0.98rem;
+  }
+
+  .pause-btn {
+    width: 30px;
+    height: 30px;
+    font-size: 0.85rem;
+  }
+
+  .card {
+    padding: 22px 18px;
+  }
+
+  .title-sky {
+    font-size: 2.3rem;
+  }
+
+  .title-catcher {
+    font-size: 2.1rem;
+  }
+}
