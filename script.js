@@ -59,6 +59,12 @@
   let dangerFlash = 0;
   let lastTime = 0;
 
+  // Static sky obstacles (deflect falling objects gently)
+  const obstacles = [
+    { x: 92, y: 260, width: 92, height: 18 },
+    { x: 296, y: 390, width: 92, height: 18 },
+  ];
+
   // Player basket character
   const player = {
     width: 104,
@@ -85,31 +91,55 @@
   }
 
   function pickItemType() {
-    const totalWeight = ITEM_TYPES.reduce((sum, item) => sum + item.weight, 0);
+    // Level 1 uses simpler, friendly falling objects with fewer hazards
+    const pool =
+      level === 1
+        ? ITEM_TYPES.filter((it) => ["star", "coin", "apple", "bomb"].includes(it.type))
+        : ITEM_TYPES;
+    const totalWeight = pool.reduce((sum, item) => sum + item.weight, 0);
     let r = Math.random() * totalWeight;
-    for (const item of ITEM_TYPES) {
+    for (const item of pool) {
       if (r < item.weight) return item;
       r -= item.weight;
     }
-    return ITEM_TYPES[0];
+    return pool[0];
   }
 
-  function spawnItem() {
+  function getDifficulty(currentLevel) {
+    return {
+      speedBoost: (currentLevel - 1) * 0.6,
+      spawnInterval: Math.max(360, 1020 - (currentLevel - 1) * 95),
+      simultaneousCount: currentLevel >= 4 ? 3 : currentLevel >= 2 ? 2 : 1,
+      hazardSpeedBoost: Math.max(0, currentLevel - 1) * 0.45,
+    };
+  }
+
+  function spawnItem(avoidX = null) {
     const base = pickItemType();
-    const speedBoost = (level - 1) * 0.45;
-    const baseX = base.radius + Math.random() * (W - base.radius * 2);
+    const diff = getDifficulty(level);
+    let baseX = base.radius + Math.random() * (W - base.radius * 2);
+    // Keep simultaneous Level 2+ spawns separated horizontally
+    if (avoidX !== null && Math.abs(baseX - avoidX) < 90) {
+      baseX = avoidX < W / 2 ? avoidX + 120 + Math.random() * 80 : avoidX - 120 - Math.random() * 80;
+      baseX = Math.max(base.radius, Math.min(W - base.radius, baseX));
+    }
+    const isMovingHazard = base.danger && level >= 2;
     items.push({
       ...base,
       x: baseX,
       baseX,
       y: -base.radius * 2,
-      vy: base.speed + speedBoost + Math.random() * 0.8,
+      vy: base.speed + diff.speedBoost + Math.random() * 0.8,
+      vx: isMovingHazard
+        ? (Math.random() < 0.5 ? -1 : 1) * (1.8 + diff.hazardSpeedBoost + Math.random() * 0.9)
+        : 0,
       rotation: 0,
       vr: (Math.random() - 0.5) * 0.05,
       swayAmp: base.danger ? 0 : 6 + Math.random() * 8,
       swaySpeed: 0.02 + Math.random() * 0.02,
       swayPhase: Math.random() * Math.PI * 2,
     });
+    return baseX;
   }
 
   function addFloatingText(text, x, y, color) {
@@ -195,7 +225,11 @@
       highScore = score;
       localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
     }
-    level = 1 + Math.floor(score / 150);
+    const newLevel = 1 + Math.floor(score / 150);
+    if (newLevel > level) {
+      level = newLevel;
+      addFloatingText(`🎉 Level ${level}! Faster!`, W / 2, H * 0.38, "#ffd166");
+    }
     basketBounce = 1;
     addFloatingText(`+${item.points}`, item.x, player.y - 10, "#fff3b0");
     updateHUD();
@@ -229,11 +263,14 @@
       if (c.x - 60 * c.scale > W) c.x = -60 * c.scale;
     }
 
-    // Spawn items faster as level increases
-    const spawnInterval = Math.max(380, 1000 - (level - 1) * 75);
+    // Spawn items faster as level increases (scales with getDifficulty)
+    const diff = getDifficulty(level);
     spawnTimer += dt;
-    if (spawnTimer >= spawnInterval) {
-      spawnItem();
+    if (spawnTimer >= diff.spawnInterval) {
+      let lastX = null;
+      for (let s = 0; s < diff.simultaneousCount; s++) {
+        lastX = spawnItem(lastX);
+      }
       spawnTimer = 0;
     }
 
@@ -242,9 +279,33 @@
       const item = items[i];
       item.y += item.vy * scale;
       item.rotation += item.vr * scale;
-      if (item.swayAmp > 0) {
+      if (item.vx) {
+        item.x += item.vx * scale;
+        if (item.x - item.radius < 0) {
+          item.x = item.radius;
+          item.vx = Math.abs(item.vx);
+        } else if (item.x + item.radius > W) {
+          item.x = W - item.radius;
+          item.vx = -Math.abs(item.vx);
+        }
+      } else if (item.swayAmp > 0) {
         item.swayPhase += item.swaySpeed * scale;
         item.x = item.baseX + Math.sin(item.swayPhase) * item.swayAmp;
+      }
+
+      // Gentle deflection off static sky obstacles
+      for (const obs of obstacles) {
+        const withinX = item.x + item.radius * 0.6 > obs.x && item.x - item.radius * 0.6 < obs.x + obs.width;
+        const hittingTop =
+          item.y + item.radius >= obs.y &&
+          item.y + item.radius <= obs.y + obs.height + item.vy * scale;
+        if (withinX && hittingTop) {
+          const obsCenter = obs.x + obs.width / 2;
+          const pushDir = item.x < obsCenter ? -1 : 1;
+          item.baseX += pushDir * 24;
+          item.x += pushDir * 24;
+          item.y = obs.y - item.radius;
+        }
       }
 
       // Check collision with basket
@@ -451,6 +512,38 @@
     ctx.restore();
   }
 
+  function drawObstacles() {
+    for (const obs of obstacles) {
+      ctx.save();
+      // Subtle shadow
+      ctx.fillStyle = "rgba(11, 19, 43, 0.22)";
+      ctx.beginPath();
+      ctx.roundRect(obs.x, obs.y + 4, obs.width, obs.height, 9);
+      ctx.fill();
+
+      // Static wooden sky ledge
+      const grad = ctx.createLinearGradient(obs.x, obs.y, obs.x, obs.y + obs.height);
+      grad.addColorStop(0, "#ffe599");
+      grad.addColorStop(0.55, "#c98a4b");
+      grad.addColorStop(1, "#8d5524");
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = "#5c3317";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(obs.x, obs.y, obs.width, obs.height, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      // Small end bolts
+      ctx.fillStyle = "#fff3b0";
+      ctx.beginPath();
+      ctx.arc(obs.x + 10, obs.y + obs.height / 2, 2.2, 0, Math.PI * 2);
+      ctx.arc(obs.x + obs.width - 10, obs.y + obs.height / 2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   function draw() {
     // Bright sky background gradient
     const sky = ctx.createLinearGradient(0, 0, 0, H);
@@ -467,6 +560,7 @@
       drawCloud(c.x, c.y, c.scale, c.opacity);
     }
     drawHills();
+    drawObstacles();
 
     // Items with distinct appearance for good vs. dangerous objects
     ctx.textAlign = "center";
