@@ -21,9 +21,12 @@
   const HIGH_SCORE_KEY = "sky_catcher_high_score";
 
   const ITEM_TYPES = [
-    { type: "star", emoji: "⭐", points: 10, radius: 18, speed: 2.6, weight: 50 },
-    { type: "coin", emoji: "🪙", points: 25, radius: 18, speed: 3.1, weight: 25 },
-    { type: "gem", emoji: "💎", points: 50, radius: 19, speed: 3.8, weight: 10 },
+    { type: "star", emoji: "⭐", points: 10, radius: 18, speed: 2.6, weight: 32 },
+    { type: "coin", emoji: "🪙", points: 25, radius: 18, speed: 3.1, weight: 20 },
+    { type: "apple", emoji: "🍎", points: 15, radius: 18, speed: 2.8, weight: 15 },
+    { type: "strawberry", emoji: "🍓", points: 20, radius: 17, speed: 3.0, weight: 12 },
+    { type: "orange", emoji: "🍊", points: 15, radius: 18, speed: 2.9, weight: 10 },
+    { type: "gem", emoji: "💎", points: 50, radius: 19, speed: 3.8, weight: 6 },
     { type: "bomb", emoji: "💣", points: 0, radius: 18, speed: 3.3, weight: 15 },
   ];
 
