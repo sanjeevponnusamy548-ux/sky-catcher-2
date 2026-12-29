@@ -48,12 +48,12 @@
   let floatingTexts = [];
   let lastTime = 0;
 
-  // Player basket
+  // Player basket character
   const player = {
-    width: 96,
-    height: 24,
-    x: W / 2 - 48,
-    y: H - 64,
+    width: 104,
+    height: 44,
+    x: W / 2 - 52,
+    y: H - 72,
     speed: 7,
   };
 
@@ -277,21 +277,97 @@
   }
 
   function drawPlayer() {
+    const { x, y, width: w, height: h } = player;
+    const cx = x + w / 2;
+
     ctx.save();
-    // Basket body
-    const grad = ctx.createLinearGradient(player.x, player.y, player.x, player.y + player.height);
-    grad.addColorStop(0, "#ffd166");
-    grad.addColorStop(1, "#e07a5f");
-    ctx.fillStyle = grad;
+
+    // Ground shadow under the basket
+    ctx.fillStyle = "rgba(11, 19, 43, 0.28)";
     ctx.beginPath();
-    ctx.roundRect(player.x, player.y, player.width, player.height, [6, 6, 14, 14]);
+    ctx.ellipse(cx, y + h + 4, w * 0.44, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Basket rim
-    ctx.fillStyle = "#fff3b0";
+    // Tapered basket body
+    const bodyGrad = ctx.createLinearGradient(x, y, x, y + h);
+    bodyGrad.addColorStop(0, "#f4a261");
+    bodyGrad.addColorStop(0.55, "#d68c45");
+    bodyGrad.addColorStop(1, "#9c5a2b");
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = "#5c3317";
+    ctx.lineWidth = 3;
+
     ctx.beginPath();
-    ctx.roundRect(player.x - 4, player.y - 5, player.width + 8, 8, 4);
+    ctx.moveTo(x + 2, y + 6);
+    ctx.lineTo(x + w - 2, y + 6);
+    ctx.lineTo(x + w - 14, y + h);
+    ctx.quadraticCurveTo(cx, y + h + 6, x + 14, y + h);
+    ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+
+    // Woven crosshatch pattern (clipped to basket body)
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = "rgba(92, 51, 23, 0.35)";
+    ctx.lineWidth = 2;
+    for (let i = x; i <= x + w; i += 14) {
+      ctx.beginPath();
+      ctx.moveTo(i, y + 6);
+      ctx.lineTo(i - 6, y + h + 4);
+      ctx.stroke();
+    }
+    for (let j = y + 16; j < y + h; j += 10) {
+      ctx.beginPath();
+      ctx.moveTo(x, j);
+      ctx.lineTo(x + w, j);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Thick basket rim
+    const rimGrad = ctx.createLinearGradient(x - 6, y - 4, x - 6, y + 10);
+    rimGrad.addColorStop(0, "#ffe599");
+    rimGrad.addColorStop(0.6, "#e9a95b");
+    rimGrad.addColorStop(1, "#b56a2c");
+    ctx.fillStyle = rimGrad;
+    ctx.strokeStyle = "#5c3317";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(x - 6, y - 2, w + 12, 12, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute basket character face
+    const eyeY = y + h * 0.56;
+    ctx.fillStyle = "#2b1810";
+    ctx.beginPath();
+    ctx.arc(cx - 16, eyeY, 4.2, 0, Math.PI * 2);
+    ctx.arc(cx + 16, eyeY, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eye sparkles
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(cx - 14.5, eyeY - 1.5, 1.5, 0, Math.PI * 2);
+    ctx.arc(cx + 17.5, eyeY - 1.5, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Happy smile
+    ctx.strokeStyle = "#2b1810";
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(cx, eyeY + 2, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    // Rosy cheeks
+    ctx.fillStyle = "rgba(255, 117, 143, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(cx - 26, eyeY + 5, 5, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 26, eyeY + 5, 5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.restore();
   }
 
