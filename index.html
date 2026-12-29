@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sky Catcher</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-wrapper">
+    <!-- Top HUD -->
+    <header class="hud" id="hud">
+      <div class="hud-item">
+        <span class="hud-label">Score</span>
+        <span class="hud-value" id="score">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Best</span>
+        <span class="hud-value" id="highScore">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Level</span>
+        <span class="hud-value" id="level">1</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Lives</span>
+        <span class="hud-value lives" id="lives">❤️❤️❤️</span>
+      </div>
+    </header>
+
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas" width="480" height="680"></canvas>
+
+    <!-- Start Overlay -->
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <h1 class="title">Sky Catcher</h1>
+        <p class="subtitle">
+          Catch falling stars, coins, and gems.<br />
+          Dodge the falling bombs!
+        </p>
+        <div class="legend">
+          <div class="legend-item"><span>⭐</span> Star +10</div>
+          <div class="legend-item"><span>🪙</span> Coin +25</div>
+          <div class="legend-item"><span>💎</span> Gem +50</div>
+          <div class="legend-item"><span>💣</span> Bomb -1 Life</div>
+        </div>
+        <button class="btn" id="startBtn">Play Game</button>
+        <p class="hint">Move with <strong>← →</strong> / <strong>A D</strong>, mouse, or touch</p>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div class="overlay hidden" id="gameOverOverlay">
+      <div class="card">
+        <h2 class="title">Game Over</h2>
+        <div class="stats">
+          <div class="stat">
+            <span class="hud-label">Final Score</span>
+            <span class="hud-value" id="finalScore">0</span>
+          </div>
+          <div class="stat">
+            <span class="hud-label">Best Score</span>
+            <span class="hud-value" id="finalHighScore">0</span>
+          </div>
+        </div>
+        <button class="btn" id="restartBtn">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
