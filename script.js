@@ -147,6 +147,42 @@
     gameOverOverlay.classList.remove("hidden");
   }
 
+  function isCollidingWithBasket(item) {
+    const hitY =
+      item.y + item.radius >= player.y &&
+      item.y - item.radius <= player.y + player.height;
+    const hitX =
+      item.x + item.radius * 0.7 >= player.x &&
+      item.x - item.radius * 0.7 <= player.x + player.width;
+    return hitX && hitY;
+  }
+
+  function handleCollision(item) {
+    if (item.danger) {
+      // Dangerous object: lose a life and check for game over
+      lives -= 1;
+      addFloatingText("-1 ❤️", item.x, player.y - 10, "#ff6b6b");
+      updateHUD();
+      if (lives <= 0) {
+        endGame();
+        return true;
+      }
+      return false;
+    }
+
+    // Good object: award points, update best score & level
+    score += item.points;
+    if (score > highScore) {
+      highScore = score;
+      localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
+    }
+    level = 1 + Math.floor(score / 150);
+    basketBounce = 1;
+    addFloatingText(`+${item.points}`, item.x, player.y - 10, "#fff3b0");
+    updateHUD();
+    return false;
+  }
+
   // --- Update & Render ---
   function update(dt) {
     const scale = dt / 16.67;
@@ -181,31 +217,10 @@
       }
 
       // Check collision with basket
-      const hitY = item.y + item.radius >= player.y && item.y - item.radius <= player.y + player.height;
-      const hitX = item.x + item.radius * 0.7 >= player.x && item.x - item.radius * 0.7 <= player.x + player.width;
-
-      if (hitX && hitY) {
-        if (item.danger) {
-          lives -= 1;
-          addFloatingText("-1 ❤️", item.x, player.y - 10, "#ff6b6b");
-          updateHUD();
-          if (lives <= 0) {
-            items.splice(i, 1);
-            endGame();
-            return;
-          }
-        } else {
-          score += item.points;
-          if (score > highScore) {
-            highScore = score;
-            localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
-          }
-          level = 1 + Math.floor(score / 150);
-          basketBounce = 1;
-          addFloatingText(`+${item.points}`, item.x, player.y - 10, "#fff3b0");
-          updateHUD();
-        }
+      if (isCollidingWithBasket(item)) {
+        const gameEnded = handleCollision(item);
         items.splice(i, 1);
+        if (gameEnded) return;
         continue;
       }
 
