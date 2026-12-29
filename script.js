@@ -9,11 +9,15 @@
   const timerEl = document.getElementById("timer");
   const livesEl = document.getElementById("lives");
   const startOverlay = document.getElementById("startOverlay");
+  const pauseOverlay = document.getElementById("pauseOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const gameOverTitleEl = document.getElementById("gameOverTitle");
   const finalScoreEl = document.getElementById("finalScore");
   const finalHighScoreEl = document.getElementById("finalHighScore");
   const startBtn = document.getElementById("startBtn");
+  const pauseBtn = document.getElementById("pauseBtn");
+  const hudRestartBtn = document.getElementById("hudRestartBtn");
+  const resumeBtn = document.getElementById("resumeBtn");
   const restartBtn = document.getElementById("restartBtn");
 
   // Game constants
@@ -51,6 +55,7 @@
   let lives = MAX_LIVES;
   let timeLeft = LEVEL_TIME;
   let isRunning = false;
+  let isPaused = false;
   let animationId = null;
   let spawnTimer = 0;
   let items = [];
@@ -76,6 +81,76 @@
 
   // Input state
   const keys = { left: false, right: false };
+
+  // --- Sound Effects & Background Music (Web Audio API) ---
+  let audioCtx = null;
+  let bgMusicInterval = null;
+  let bgStep = 0;
+  const BG_NOTES = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46];
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) audioCtx = new AudioCtx();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function playTone(freq, duration, type = "sine", volume = 0.08, delay = 0) {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playCatchSound() {
+    ensureAudio();
+    playTone(587.33, 0.12, "triangle", 0.12, 0);
+    playTone(880.0, 0.18, "triangle", 0.1, 0.06);
+  }
+
+  function playDangerSound() {
+    ensureAudio();
+    playTone(180, 0.22, "sawtooth", 0.11, 0);
+    playTone(110, 0.28, "sawtooth", 0.09, 0.08);
+  }
+
+  function playGameOverSound() {
+    ensureAudio();
+    playTone(440, 0.2, "triangle", 0.12, 0);
+    playTone(349.23, 0.2, "triangle", 0.12, 0.18);
+    playTone(261.63, 0.42, "triangle", 0.14, 0.36);
+  }
+
+  function startBgMusic() {
+    ensureAudio();
+    stopBgMusic();
+    bgStep = 0;
+    bgMusicInterval = setInterval(() => {
+      if (!isRunning) return;
+      const freq = BG_NOTES[bgStep % BG_NOTES.length];
+      playTone(freq, 0.22, "sine", 0.03);
+      bgStep += 1;
+    }, 320);
+  }
+
+  function stopBgMusic() {
+    if (bgMusicInterval) {
+      clearInterval(bgMusicInterval);
+      bgMusicInterval = null;
+    }
+  }
 
   highScoreEl.textContent = highScore;
 
@@ -165,18 +240,44 @@
     spawnTimer = 0;
     player.x = W / 2 - player.width / 2;
     isRunning = true;
+    isPaused = false;
+    pauseBtn.textContent = "⏸";
     lastTime = performance.now();
 
     startOverlay.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
     gameOverOverlay.classList.add("hidden");
     updateHUD();
+    startBgMusic();
 
     if (animationId) cancelAnimationFrame(animationId);
     animationId = requestAnimationFrame(gameLoop);
   }
 
+  function togglePause() {
+    if (!isRunning) return;
+    isPaused = !isPaused;
+    if (isPaused) {
+      pauseOverlay.classList.remove("hidden");
+      pauseBtn.textContent = "▶";
+      stopBgMusic();
+      if (animationId) cancelAnimationFrame(animationId);
+    } else {
+      pauseOverlay.classList.add("hidden");
+      pauseBtn.textContent = "⏸";
+      lastTime = performance.now();
+      startBgMusic();
+      animationId = requestAnimationFrame(gameLoop);
+    }
+  }
+
   function endGame(reason = "Game Over") {
     isRunning = false;
+    isPaused = false;
+    pauseOverlay.classList.add("hidden");
+    pauseBtn.textContent = "⏸";
+    stopBgMusic();
+    playGameOverSound();
     if (score > highScore) {
       highScore = score;
       localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
@@ -209,6 +310,7 @@
       // Dangerous object: lose a life, flash warning, and check for game over
       lives -= 1;
       dangerFlash = 1;
+      playDangerSound();
       const msg = DANGER_MESSAGES[item.type] || "⚠️ Danger! -1 Life";
       addFloatingText(msg, Math.max(85, Math.min(W - 85, item.x)), player.y - 16, "#ff4d4d");
       updateHUD();
@@ -221,6 +323,7 @@
 
     // Good object: award points, update best score & level
     score += item.points;
+    playCatchSound();
     if (score > highScore) {
       highScore = score;
       localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
@@ -615,7 +718,7 @@
   }
 
   function gameLoop(now) {
-    if (!isRunning) return;
+    if (!isRunning || isPaused) return;
     const dt = Math.min(48, now - lastTime);
     lastTime = now;
 
@@ -629,6 +732,10 @@
 
   // --- Controls ---
   window.addEventListener("keydown", (e) => {
+    if ((e.key === "p" || e.key === "P" || e.key === "Escape") && isRunning) {
+      togglePause();
+      return;
+    }
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
     }
@@ -661,6 +768,9 @@
   }, { passive: false });
 
   startBtn.addEventListener("click", startGame);
+  pauseBtn.addEventListener("click", togglePause);
+  hudRestartBtn.addEventListener("click", startGame);
+  resumeBtn.addEventListener("click", togglePause);
   restartBtn.addEventListener("click", startGame);
 
   // Initial background frame
