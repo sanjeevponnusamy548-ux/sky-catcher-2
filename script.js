@@ -6,9 +6,11 @@
   const scoreEl = document.getElementById("score");
   const highScoreEl = document.getElementById("highScore");
   const levelEl = document.getElementById("level");
+  const timerEl = document.getElementById("timer");
   const livesEl = document.getElementById("lives");
   const startOverlay = document.getElementById("startOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
+  const gameOverTitleEl = document.getElementById("gameOverTitle");
   const finalScoreEl = document.getElementById("finalScore");
   const finalHighScoreEl = document.getElementById("finalHighScore");
   const startBtn = document.getElementById("startBtn");
@@ -18,6 +20,7 @@
   const W = canvas.width;
   const H = canvas.height;
   const MAX_LIVES = 3;
+  const LEVEL_TIME = 60; // seconds
   const HIGH_SCORE_KEY = "sky_catcher_high_score";
 
   const ITEM_TYPES = [
@@ -46,6 +49,7 @@
   let highScore = Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0;
   let level = 1;
   let lives = MAX_LIVES;
+  let timeLeft = LEVEL_TIME;
   let isRunning = false;
   let animationId = null;
   let spawnTimer = 0;
@@ -74,6 +78,9 @@
     scoreEl.textContent = score;
     highScoreEl.textContent = highScore;
     levelEl.textContent = level;
+    const secs = Math.max(0, Math.ceil(timeLeft));
+    timerEl.textContent = `${secs}s`;
+    timerEl.classList.toggle("timer-low", secs <= 10 && isRunning);
     livesEl.textContent = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, MAX_LIVES - lives));
   }
 
@@ -120,6 +127,7 @@
     score = 0;
     level = 1;
     lives = MAX_LIVES;
+    timeLeft = LEVEL_TIME;
     items = [];
     floatingTexts = [];
     basketBounce = 0;
@@ -137,13 +145,14 @@
     animationId = requestAnimationFrame(gameLoop);
   }
 
-  function endGame() {
+  function endGame(reason = "Game Over") {
     isRunning = false;
     if (score > highScore) {
       highScore = score;
       localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
     }
     updateHUD();
+    gameOverTitleEl.textContent = reason;
     finalScoreEl.textContent = score;
     finalHighScoreEl.textContent = highScore;
     gameOverOverlay.classList.remove("hidden");
@@ -199,6 +208,15 @@
   // --- Update & Render ---
   function update(dt) {
     const scale = dt / 16.67;
+
+    // Countdown timer
+    timeLeft -= dt / 1000;
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      endGame("Time's Up!");
+      return;
+    }
+    updateHUD();
 
     // Keyboard movement
     if (keys.left) player.x -= player.speed * scale;

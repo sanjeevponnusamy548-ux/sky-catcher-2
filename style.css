@@ -69,6 +69,11 @@ body {
   letter-spacing: 2px;
 }
 
+.hud-value.timer-low {
+  color: #ff6b6b;
+  animation: scorePop 0.6s ease infinite;
+}
+
 .hud-value.score-pop {
   animation: scorePop 0.25s ease;
   color: #fff3b0;
